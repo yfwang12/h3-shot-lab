@@ -46,6 +46,28 @@ def validate(graph):
         raise ValueError("This experiment requires the source Turbo LoRA enabled")
 
 
+def validate_shot_desk(graph):
+    nodes = indexed(graph)
+    expected = {3: "RandomNoise", 4: "PrimitiveFloat", 5: "PrimitiveFloat",
+                6: "PrimitiveBoolean", 11: "LoraLoaderModelOnly", 12: "LoraLoaderModelOnly",
+                13: "LoraLoaderModelOnly", 25: "SamplerCustomAdvanced",
+                33: "SamplerCustomAdvanced", 40: "ComfySwitchNode", 44: "SaveVideo"}
+    for key, kind in expected.items():
+        if nodes.get(key, {}).get("type") != kind or nodes[key].get("mode", 0) != 0:
+            raise ValueError(f"Shot Desk requires enabled {kind} at node {key}")
+    for key, legacy_key in ((11, 319), (12, 128), (13, 53)):
+        filename = nodes[key]["widgets_values"][0].replace("\\", "/").split("/")[-1]
+        if filename != MODELS[legacy_key]:
+            raise ValueError(f"Unexpected LoRA on node {key}")
+    edges = {(src, slot, dst, nodes[dst]["inputs"][port]["name"])
+             for _, src, slot, dst, port, _ in graph["links"]}
+    required = {(4, 0, 12, "strength_model"), (5, 0, 11, "strength_model"),
+                (6, 0, 40, "switch"), (25, 1, 40, "on_false"), (33, 1, 40, "on_true"),
+                (11, 0, 12, "model"), (12, 0, 13, "model")}
+    if not required.issubset(edges):
+        raise ValueError("Shot Desk controls or sampler routes were rewired")
+
+
 def generate(source, output, shot, seed, stage):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", shot):
         raise ValueError("Use a short alphanumeric shot ID, optionally with - or _")
@@ -53,24 +75,35 @@ def generate(source, output, shot, seed, stage):
         raise ValueError("Seed must be an exact nonnegative JavaScript integer")
     raw = source.read_bytes()
     graph = json.loads(raw.decode("utf-8-sig"))
-    validate(graph)
+    desk = graph.get("extra", {}).get("h3_shot_lab") == "shot-desk-v1"
+    if desk:
+        validate_shot_desk(graph)
+    else:
+        validate(graph)
     rows = []
     files = {}
     for arm, (style, action) in ARMS.items():
         variant = copy.deepcopy(graph)
         nodes = indexed(variant)
-        nodes[256]["widgets_values"] = [seed, "fixed"]
-        for key, enabled, weight in [(128, style, 0.5), (319, action, 0.3)]:
-            nodes[key]["mode"] = 0 if enabled else 4
-            nodes[key]["widgets_values"][1] = weight
         prefix = f"h3-shot-lab/{shot}/{seed}/{arm}"
-        for key, label in [(264, "preview"), (214, "final")]:
-            video = nodes[key]
-            video["mode"] = 2 if label == "final" and stage == "preview" else 0
-            settings = video["widgets_values"]
-            settings["save_output"] = True
-            settings["filename_prefix"] = f"{prefix}-{label}"
-            settings.pop("videopreview", None)
+        if desk:
+            nodes[3]["widgets_values"] = [seed, "fixed"]
+            nodes[4]["widgets_values"] = [0.5 if style else 0.0]
+            nodes[5]["widgets_values"] = [0.3 if action else 0.0]
+            nodes[6]["widgets_values"] = [stage == "full"]
+            nodes[44]["widgets_values"][0] = f"{prefix}-{stage}"
+        else:
+            nodes[256]["widgets_values"] = [seed, "fixed"]
+            for key, enabled, weight in [(128, style, 0.5), (319, action, 0.3)]:
+                nodes[key]["mode"] = 0 if enabled else 4
+                nodes[key]["widgets_values"][1] = weight
+            for key, label in [(264, "preview"), (214, "final")]:
+                video = nodes[key]
+                video["mode"] = 2 if label == "final" and stage == "preview" else 0
+                settings = video["widgets_values"]
+                settings["save_output"] = True
+                settings["filename_prefix"] = f"{prefix}-{label}"
+                settings.pop("videopreview", None)
         name = f"{shot}-{seed}-{arm}-{stage}.json"
         files[name] = json.dumps(variant, ensure_ascii=False, indent=2) + "\n"
         rows.append({"arm": arm, "workflow": name, "style_active": style,

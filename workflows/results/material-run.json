@@ -1,0 +1,84 @@
+{
+  "environment": {
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "comfyui": "0.34.2"
+  },
+  "render_backend": "Local ComfyUI execution API",
+  "runs": [
+    {
+      "stage": "preview",
+      "width": 608,
+      "height": 352,
+      "fps": "24",
+      "audio_codec": "aac",
+      "frames": 124,
+      "decoded_frames": 124,
+      "elapsed_seconds": 111.67,
+      "cached_nodes": [],
+      "comfyui_prompt_id": "a28f03f3-9f9c-4a87-9cb2-1b2afb9dc771",
+      "events": [
+        {
+          "type": "execution_start",
+          "timestamp_ms": 1796029873722
+        },
+        {
+          "type": "execution_cached",
+          "timestamp_ms": 1796029873732
+        },
+        {
+          "type": "execution_success",
+          "timestamp_ms": 1796029985388
+        }
+      ],
+      "video_sha256": "6619212a84b8cb1cf30ffdd10dac41705cc0042b9d56f226a19f2c643fdf3eea",
+      "seed": 41
+    },
+    {
+      "stage": "refined",
+      "width": 896,
+      "height": 512,
+      "fps": "24",
+      "audio_codec": "aac",
+      "frames": 124,
+      "decoded_frames": 124,
+      "elapsed_seconds": 34.0,
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25"
+      ],
+      "comfyui_prompt_id": "3f4ec33b-9055-45a4-bc92-e35c3db92ae4",
+      "events": [
+        {
+          "type": "execution_start",
+          "timestamp_ms": 1796029986766
+        },
+        {
+          "type": "execution_cached",
+          "timestamp_ms": 1796029986773
+        },
+        {
+          "type": "execution_success",
+          "timestamp_ms": 1796030020765
+        }
+      ],
+      "video_sha256": "171d8607431ffc18d7305bc0e0d70f421cf5a1ad62d9f3cf16922fd5e9a76a49",
+      "seed": 41
+    }
+  ]
+}
